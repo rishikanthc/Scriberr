@@ -49,7 +49,7 @@ func (suite *LLMTestSuite) setupMockServer() {
 
 	// Create OpenAI service with mock server
 	mockURL := suite.mockServer.URL
-	service := llm.NewOpenAIService("test-api-key", &mockURL)
+	service := llm.NewOpenAIService("test-api-key", &mockURL, nil)
 	suite.service = service
 }
 
@@ -196,9 +196,24 @@ func (suite *LLMTestSuite) handleStreamingResponse(w http.ResponseWriter, chatRe
 
 // Test OpenAI service creation
 func (suite *LLMTestSuite) TestNewOpenAIService() {
-	service := llm.NewOpenAIService("test-api-key-123", nil)
+	service := llm.NewOpenAIService("test-api-key-123", nil, nil)
 
 	assert.NotNil(suite.T(), service)
+	assert.Equal(suite.T(), 300*time.Second, service.Timeout())
+
+	custom := 900
+	serviceCustom := llm.NewOpenAIService("test-api-key-123", nil, &custom)
+	assert.Equal(suite.T(), 900*time.Second, serviceCustom.Timeout())
+}
+
+// Test Ollama service request timeout default and override
+func (suite *LLMTestSuite) TestNewOllamaServiceTimeouts() {
+	service := llm.NewOllamaService("http://localhost:11434", nil)
+	assert.Equal(suite.T(), 60*time.Minute, service.Timeout())
+
+	custom := 120
+	serviceCustom := llm.NewOllamaService("http://localhost:11434", &custom)
+	assert.Equal(suite.T(), 120*time.Second, serviceCustom.Timeout())
 }
 
 // Test chat message structure

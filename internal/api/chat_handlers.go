@@ -92,12 +92,12 @@ func (h *Handler) getLLMService(ctx context.Context) (llm.Service, string, error
 		if cfg.APIKey == nil || *cfg.APIKey == "" {
 			return nil, cfg.Provider, fmt.Errorf("OpenAI API key not configured")
 		}
-		return llm.NewOpenAIService(*cfg.APIKey, cfg.OpenAIBaseURL), cfg.Provider, nil
+		return llm.NewOpenAIService(*cfg.APIKey, cfg.OpenAIBaseURL, cfg.TimeoutSeconds), cfg.Provider, nil
 	case "ollama":
 		if cfg.BaseURL == nil || *cfg.BaseURL == "" {
 			return nil, cfg.Provider, fmt.Errorf("Ollama base URL not configured")
 		}
-		return llm.NewOllamaService(*cfg.BaseURL), cfg.Provider, nil
+		return llm.NewOllamaService(*cfg.BaseURL, cfg.TimeoutSeconds), cfg.Provider, nil
 	default:
 		return nil, cfg.Provider, fmt.Errorf("unsupported LLM provider: %s", cfg.Provider)
 	}

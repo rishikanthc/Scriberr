@@ -12,6 +12,7 @@ interface LLMConfig {
 	base_url?: string;
 	openai_base_url?: string;
 	has_api_key?: boolean;
+	timeout_seconds?: number;
 	is_active: boolean;
 	created_at?: string;
 	updated_at?: string;
@@ -25,6 +26,7 @@ export function LLMSettings() {
 	const [baseUrl, setBaseUrl] = useState("");
 	const [openAIBaseUrl, setOpenAIBaseUrl] = useState("");
 	const [apiKey, setApiKey] = useState("");
+	const [timeoutSeconds, setTimeoutSeconds] = useState("");
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -42,6 +44,7 @@ export function LLMSettings() {
 					setConfig(data);
 					setBaseUrl(data.base_url || "");
 					setOpenAIBaseUrl(data.openai_base_url || "");
+					setTimeoutSeconds(data.timeout_seconds ? String(data.timeout_seconds) : "");
 					// Don't set API key from response for security
 				} else if (response.status !== 404) {
 					console.error("Failed to fetch LLM config");
@@ -60,6 +63,7 @@ export function LLMSettings() {
 		setSaving(true);
 		setMessage(null);
 
+		const parsedTimeout = parseInt(timeoutSeconds, 10);
 		const payload = {
 			provider: config.provider,
 			is_active: true, // Always set to active when saving
@@ -68,6 +72,8 @@ export function LLMSettings() {
 				api_key: apiKey,
 				openai_base_url: openAIBaseUrl
 			}),
+			// Omit when blank so the server falls back to the provider default
+			...(Number.isFinite(parsedTimeout) && parsedTimeout > 0 && { timeout_seconds: parsedTimeout }),
 		};
 
 		try {
@@ -271,6 +277,22 @@ export function LLMSettings() {
 								</div>
 							</div>
 						)}
+
+						<div>
+							<Label htmlFor="timeoutSeconds" className="text-[var(--text-primary)]">Request Timeout (seconds, Optional)</Label>
+							<Input
+								id="timeoutSeconds"
+								type="number"
+								min={1}
+								placeholder="Default: 300 for OpenAI, 3600 for Ollama"
+								value={timeoutSeconds}
+								onChange={(e) => setTimeoutSeconds(e.target.value)}
+								className="mt-1 bg-[var(--bg-main)] border-[var(--border-subtle)] text-[var(--text-primary)] focus:border-[var(--brand-solid)]"
+								/>
+							<p className="text-xs text-[var(--text-tertiary)] mt-1">
+								Maximum time to wait for an LLM response. Long summaries on local models can take many minutes. Leave blank for the provider default.
+							</p>
+						</div>
 					</div>
 
 					{/* Status */}

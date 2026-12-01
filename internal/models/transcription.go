@@ -211,6 +211,7 @@ type LLMConfig struct {
 	BaseURL       *string   `json:"base_url,omitempty" gorm:"type:text"`       // For Ollama
 	OpenAIBaseURL *string   `json:"openai_base_url,omitempty" gorm:"type:text"` // For OpenAI custom endpoint
 	APIKey        *string   `json:"api_key,omitempty" gorm:"type:text"`        // For OpenAI (encrypted)
+	TimeoutSeconds *int     `json:"timeout_seconds,omitempty" gorm:"type:integer"` // Optional LLM request timeout in seconds; provider default when nil
 	IsActive      bool      `json:"is_active" gorm:"type:boolean;default:false"`
 	CreatedAt     time.Time `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"autoUpdateTime"`
