@@ -21,7 +21,7 @@ type OpenAIService struct {
 }
 
 // NewOpenAIService creates a new OpenAI service
-func NewOpenAIService(apiKey string, baseURL *string) *OpenAIService {
+func NewOpenAIService(apiKey string, baseURL *string, timeoutSeconds *int) *OpenAIService {
 	url := "https://api.openai.com/v1"
 	if baseURL != nil && *baseURL != "" {
 		url = *baseURL
@@ -29,10 +29,13 @@ func NewOpenAIService(apiKey string, baseURL *string) *OpenAIService {
 	return &OpenAIService{
 		apiKey:  apiKey,
 		baseURL: url,
-		client: &http.Client{
-			Timeout: 300 * time.Second,
-		},
+		client:  &http.Client{Timeout: requestTimeout(defaultOpenAITimeout, timeoutSeconds)},
 	}
+}
+
+// Timeout returns the HTTP client timeout applied to LLM requests.
+func (s *OpenAIService) Timeout() time.Duration {
+	return s.client.Timeout
 }
 
 // ChatMessage represents a chat message for OpenAI API

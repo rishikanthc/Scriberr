@@ -664,6 +664,31 @@ func (suite *APIHandlerTestSuite) TestLogout() {
 	assert.Equal(suite.T(), 200, w.Code)
 }
 
+// Test LLM config request timeout round-trip
+func (suite *APIHandlerTestSuite) TestSaveLLMConfigTimeout() {
+	timeout := 900
+	saveData := map[string]interface{}{
+		"provider":        "openai",
+		"is_active":       true,
+		"api_key":         "test-api-key",
+		"openai_base_url": suite.mockOpenAI.URL,
+		"timeout_seconds": timeout,
+	}
+	w := suite.makeAuthenticatedRequest("POST", "/api/v1/llm/config", saveData, true)
+	assert.Equal(suite.T(), 200, w.Code)
+
+	w = suite.makeAuthenticatedRequest("GET", "/api/v1/llm/config", nil, true)
+	assert.Equal(suite.T(), 200, w.Code)
+
+	var response struct {
+		TimeoutSeconds *int `json:"timeout_seconds"`
+	}
+	err := json.Unmarshal(w.Body.Bytes(), &response)
+	assert.NoError(suite.T(), err)
+	assert.NotNil(suite.T(), response.TimeoutSeconds)
+	assert.Equal(suite.T(), timeout, *response.TimeoutSeconds)
+}
+
 func TestAPIHandlerTestSuite(t *testing.T) {
 	suite.Run(t, new(APIHandlerTestSuite))
 }

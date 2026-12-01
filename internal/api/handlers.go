@@ -178,23 +178,25 @@ type YouTubeDownloadResponse struct {
 
 // LLMConfigRequest represents the LLM configuration request
 type LLMConfigRequest struct {
-	Provider      string  `json:"provider" binding:"required,oneof=ollama openai"`
-	BaseURL       *string `json:"base_url,omitempty"`
-	OpenAIBaseURL *string `json:"openai_base_url,omitempty"`
-	APIKey        *string `json:"api_key,omitempty"`
-	IsActive      bool    `json:"is_active"`
+	Provider       string  `json:"provider" binding:"required,oneof=ollama openai"`
+	BaseURL        *string `json:"base_url,omitempty"`
+	OpenAIBaseURL  *string `json:"openai_base_url,omitempty"`
+	APIKey         *string `json:"api_key,omitempty"`
+	TimeoutSeconds *int    `json:"timeout_seconds,omitempty" binding:"omitempty,gte=1"`
+	IsActive       bool    `json:"is_active"`
 }
 
 // LLMConfigResponse represents the LLM configuration response
 type LLMConfigResponse struct {
-	ID            uint    `json:"id"`
-	Provider      string  `json:"provider"`
-	BaseURL       *string `json:"base_url,omitempty"`
-	OpenAIBaseURL *string `json:"openai_base_url,omitempty"`
-	HasAPIKey     bool    `json:"has_api_key"` // Don't return actual API key
-	IsActive      bool    `json:"is_active"`
-	CreatedAt     string  `json:"created_at"`
-	UpdatedAt     string  `json:"updated_at"`
+	ID             uint    `json:"id"`
+	Provider       string  `json:"provider"`
+	BaseURL        *string `json:"base_url,omitempty"`
+	OpenAIBaseURL  *string `json:"openai_base_url,omitempty"`
+	HasAPIKey      bool    `json:"has_api_key"` // Don't return actual API key
+	TimeoutSeconds *int    `json:"timeout_seconds,omitempty"`
+	IsActive       bool    `json:"is_active"`
+	CreatedAt      string  `json:"created_at"`
+	UpdatedAt      string  `json:"updated_at"`
 }
 
 // APIKeyListResponse represents an API key in the list (without the actual key)
@@ -2012,14 +2014,15 @@ func (h *Handler) GetLLMConfig(c *gin.Context) {
 	}
 
 	response := LLMConfigResponse{
-		ID:            config.ID,
-		Provider:      config.Provider,
-		BaseURL:       config.BaseURL,
-		OpenAIBaseURL: config.OpenAIBaseURL,
-		HasAPIKey:     config.APIKey != nil && *config.APIKey != "",
-		IsActive:      config.IsActive,
-		CreatedAt:     config.CreatedAt.Format("2006-01-02 15:04:05"),
-		UpdatedAt:     config.UpdatedAt.Format("2006-01-02 15:04:05"),
+		ID:             config.ID,
+		Provider:       config.Provider,
+		BaseURL:        config.BaseURL,
+		OpenAIBaseURL:  config.OpenAIBaseURL,
+		HasAPIKey:      config.APIKey != nil && *config.APIKey != "",
+		TimeoutSeconds: config.TimeoutSeconds,
+		IsActive:       config.IsActive,
+		CreatedAt:      config.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt:      config.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}
 
 	c.JSON(http.StatusOK, response)
@@ -2076,11 +2079,12 @@ func (h *Handler) SaveLLMConfig(c *gin.Context) {
 	if err == gorm.ErrRecordNotFound {
 		// No existing active config, create new one
 		config = &models.LLMConfig{
-			Provider:      req.Provider,
-			BaseURL:       req.BaseURL,
-			OpenAIBaseURL: req.OpenAIBaseURL,
-			APIKey:        apiKeyToSave,
-			IsActive:      req.IsActive,
+			Provider:       req.Provider,
+			BaseURL:        req.BaseURL,
+			OpenAIBaseURL:  req.OpenAIBaseURL,
+			APIKey:         apiKeyToSave,
+			TimeoutSeconds: req.TimeoutSeconds,
+			IsActive:       req.IsActive,
 		}
 
 		if err := h.llmConfigRepo.Create(c.Request.Context(), config); err != nil {
@@ -2093,6 +2097,7 @@ func (h *Handler) SaveLLMConfig(c *gin.Context) {
 		existingConfig.BaseURL = req.BaseURL
 		existingConfig.OpenAIBaseURL = req.OpenAIBaseURL
 		existingConfig.APIKey = apiKeyToSave
+		existingConfig.TimeoutSeconds = req.TimeoutSeconds
 		existingConfig.IsActive = req.IsActive
 
 		if err := h.llmConfigRepo.Update(c.Request.Context(), existingConfig); err != nil {
@@ -2103,14 +2108,15 @@ func (h *Handler) SaveLLMConfig(c *gin.Context) {
 	}
 
 	response := LLMConfigResponse{
-		ID:            config.ID,
-		Provider:      config.Provider,
-		BaseURL:       config.BaseURL,
-		OpenAIBaseURL: config.OpenAIBaseURL,
-		HasAPIKey:     config.APIKey != nil && *config.APIKey != "",
-		IsActive:      config.IsActive,
-		CreatedAt:     config.CreatedAt.Format("2006-01-02 15:04:05"),
-		UpdatedAt:     config.UpdatedAt.Format("2006-01-02 15:04:05"),
+		ID:             config.ID,
+		Provider:       config.Provider,
+		BaseURL:        config.BaseURL,
+		OpenAIBaseURL:  config.OpenAIBaseURL,
+		HasAPIKey:      config.APIKey != nil && *config.APIKey != "",
+		TimeoutSeconds: config.TimeoutSeconds,
+		IsActive:       config.IsActive,
+		CreatedAt:      config.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt:      config.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}
 
 	c.JSON(http.StatusOK, response)

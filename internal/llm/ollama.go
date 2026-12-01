@@ -19,13 +19,18 @@ type OllamaService struct {
 }
 
 // NewOllamaService creates a new Ollama service
-func NewOllamaService(baseURL string) *OllamaService {
+func NewOllamaService(baseURL string, timeoutSeconds *int) *OllamaService {
 	// Normalize base URL: remove trailing slash
 	b := strings.TrimRight(baseURL, "/")
 	return &OllamaService{
 		baseURL: b,
-		client:  &http.Client{Timeout: 60 * time.Minute},
+		client:  &http.Client{Timeout: requestTimeout(defaultOllamaTimeout, timeoutSeconds)},
 	}
+}
+
+// Timeout returns the HTTP client timeout applied to LLM requests.
+func (s *OllamaService) Timeout() time.Duration {
+	return s.client.Timeout
 }
 
 // Ollama tags response
