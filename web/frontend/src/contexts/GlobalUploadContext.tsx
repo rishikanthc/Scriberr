@@ -34,7 +34,8 @@ interface GlobalUploadContextValue {
         title: string
     ) => Promise<void>;
     openMultiTrackDialog: () => void;
-    // Recording completion
+    // Recording completion — rejects on upload failure (see #490), so
+    // callers can keep the recording instead of discarding it.
     handleRecordingComplete: (blob: Blob, title: string) => Promise<void>;
     // State
     isUploading: boolean;
@@ -226,12 +227,68 @@ export function GlobalUploadProvider({ children }: PropsWithChildren) {
         setIsMultiTrackDialogOpen(true);
     }, []);
 
+    // Issue #490: this MUST reject when the upload fails. The previous
+    // implementation awaited handleFileSelect(), which catches per-file
+    // errors and only reports them via toast/progress state — so it always
+    // resolved, AudioRecorder took the success path, and the recording was
+    // silently discarded. The recording path therefore calls the upload
+    // mutation directly and rethrows, while handleFileSelect() keeps its
+    // existing swallow-and-report behavior for ordinary file uploads (where
+    // partial success across many files is legitimate and the files still
+    // exist on disk).
     const handleRecordingComplete = useCallback(
         async (blob: Blob, title: string) => {
             const file = new File([blob], `${title}.webm`, { type: blob.type });
-            await handleFileSelect(file);
+            const fileName = file.name;
+
+            setIsUploading(true);
+            if (isOnDashboard) {
+                setUploadProgress([{ fileName, status: "uploading" }]);
+            } else {
+                toast({
+                    title: "Uploading...",
+                    description: `Uploading ${fileName}`,
+                });
+            }
+
+            try {
+                await uploadFile({ file, isVideo: false });
+
+                if (isOnDashboard) {
+                    setUploadProgress([{ fileName, status: "success" }]);
+                    setTimeout(() => setUploadProgress([]), 3000);
+                } else {
+                    toast({
+                        title: "Upload Complete",
+                        description: `Successfully uploaded ${fileName}`,
+                    });
+                }
+            } catch (error) {
+                if (isOnDashboard) {
+                    setUploadProgress([
+                        {
+                            fileName,
+                            status: "error",
+                            error:
+                                error instanceof Error
+                                    ? error.message
+                                    : "Upload failed",
+                        },
+                    ]);
+                } else {
+                    toast({
+                        title: "Upload Failed",
+                        description: `Failed to upload ${fileName}`,
+                    });
+                }
+                // Rethrow so the caller (AudioRecorder) keeps the recording
+                // and its IndexedDB session instead of discarding them.
+                throw error;
+            } finally {
+                setIsUploading(false);
+            }
         },
-        [handleFileSelect]
+        [isOnDashboard, uploadFile, toast]
     );
 
     const handleMultiTrackDialogClose = useCallback(() => {

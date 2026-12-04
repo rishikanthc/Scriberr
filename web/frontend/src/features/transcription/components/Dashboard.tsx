@@ -15,6 +15,7 @@ import {
 	validateMultiTrackFiles
 } from "@/utils/fileProcessor";
 import { useGlobalUpload } from "@/contexts/GlobalUploadContext";
+import { RecoveryBanner } from "@/components/RecoveryBanner";
 
 export function Dashboard() {
 	// Get upload functionality from global context
@@ -202,6 +203,9 @@ export function Dashboard() {
 					</div>
 				</div>
 			)}
+
+			{/* Crash recovery: unsent recordings saved to IndexedDB (see RecoveryBanner) */}
+			<RecoveryBanner />
 
 			<AudioFilesTable
 				onTranscribe={handleTranscribe}
