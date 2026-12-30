@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,7 @@ export function SummaryTemplateDialog({ open, onOpenChange, onSave, initial }: S
   const [includeSpeakerInfo, setIncludeSpeakerInfo] = useState(false);
   const [saving, setSaving] = useState(false);
   const [models, setModels] = useState<string[]>([]);
+  const modelEdited = useRef(false);
   const { getAuthHeaders } = useAuth();
 
   useEffect(() => {
@@ -42,19 +43,28 @@ export function SummaryTemplateDialog({ open, onOpenChange, onSave, initial }: S
       setModel(initial?.model || "");
       setPrompt(initial?.prompt || "");
       setIncludeSpeakerInfo(initial?.include_speaker_info || false);
-      // Load models when dialog opens
+      setModels([]);
+      modelEdited.current = false;
+      const controller = new AbortController();
       (async () => {
         try {
-          const res = await fetch('/api/v1/chat/models', { headers: { ...getAuthHeaders() } });
-          if (res.ok) {
-            const data = await res.json();
-            setModels(data.models || []);
-            if (!initial?.model && (data.models || []).length) {
-              setModel(data.models[0]);
-            }
-          }
-        } catch { /* ignore */ }
+          const res = await fetch('/api/v1/chat/models', {
+            headers: getAuthHeaders(),
+            signal: controller.signal,
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (controller.signal.aborted || !Array.isArray(data?.models)) return;
+          const ids: string[] = data.models.filter((id: unknown) => typeof id === "string" && id.trim());
+          // A late response must not replace a manual ID or steal input focus.
+          if (!ids.length || modelEdited.current) return;
+          setModels([...new Set(ids)]);
+          if (!initial?.model) setModel(ids[0]);
+        } catch {
+          // Chat can still work when the provider does not support model discovery.
+        }
       })();
+      return () => controller.abort();
     }
   }, [open, initial, getAuthHeaders]);
 
@@ -108,13 +118,33 @@ export function SummaryTemplateDialog({ open, onOpenChange, onSave, initial }: S
           </FormField>
 
           {/* Model Selection */}
-          <SelectField
-            label="Model"
-            description="Choose the LLM model to use for generating summaries."
-            value={model}
-            onValueChange={setModel}
-            options={models}
-          />
+          {models.length > 0 && (!initial?.model || models.includes(initial.model)) ? (
+            <SelectField
+              label="Model"
+              description="Choose the LLM model to use for generating summaries."
+              value={model}
+              onValueChange={setModel}
+              options={models}
+            />
+          ) : (
+            <FormField label="Model" htmlFor="templateModel" description="Enter the model ID used by your configured provider.">
+              <Input
+                id="templateModel"
+                className={inputClassName}
+                value={model}
+                onChange={(event) => {
+                  modelEdited.current = true;
+                  setModel(event.target.value);
+                }}
+                list="templateModelOptions"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <datalist id="templateModelOptions">
+                {models.map((id) => <option key={id} value={id} />)}
+              </datalist>
+            </FormField>
+          )}
 
           {/* Description Field */}
           <FormField label="Description" htmlFor="templateDesc" optional>
