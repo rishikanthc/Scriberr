@@ -1,0 +1,22 @@
+{
+  "data_dir": "/data",
+  "listen": "0.0.0.0:8080",
+  "origin": "https://scriberr.example.com",
+  "ffmpeg": "ffmpeg",
+  "max_upload_bytes": 1073741824,
+  "max_prepared_bytes": 536870912,
+  "disk_reserve_bytes": 268435456,
+  "queue_per_user": 20,
+  "queue_global": 100,
+  "queue_max_age_seconds": 86400,
+  "inference": {
+    "base_url": "http://audiocpp:8080",
+    "api_key_file": "/run/secrets/asr_key",
+    "timeout_seconds": 1800
+  },
+  "models": [
+    {"id": "parakeet-tdt", "family": "parakeet_tdt", "mode": "offline"},
+    {"id": "parakeet-tdt-vad", "family": "parakeet_tdt", "mode": "offline"},
+    {"id": "nemotron-asr", "family": "nemotron_asr", "mode": "streaming"}
+  ]
+}

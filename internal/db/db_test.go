@@ -17,7 +17,7 @@ func TestMigrationsAndReconnection(t *testing.T) {
 		}
 		// Force the configured connection out of the pool; every replacement needs the same PRAGMAs.
 		d.SetMaxIdleConns(0)
-		for pragma, want := range map[string]int{"foreign_keys": 1, "busy_timeout": 5000, "synchronous": 2, "user_version": 1} {
+		for pragma, want := range map[string]int{"foreign_keys": 1, "busy_timeout": 5000, "synchronous": 2, "user_version": 2} {
 			var got int
 			if err = d.QueryRow("PRAGMA " + pragma).Scan(&got); err != nil || got != want {
 				t.Fatalf("%s=%d, err=%v", pragma, got, err)

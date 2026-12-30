@@ -1,0 +1,16 @@
+[
+  {
+    "sample": "ami-sdm-21",
+    "direct_matches_scriberr_text": true,
+    "direct_matches_scriberr_word_times": true,
+    "input_duration_ms": 6480.0,
+    "upstream_max_end_ms": 6880
+  },
+  {
+    "sample": "ami-sdm-29",
+    "direct_matches_scriberr_text": true,
+    "direct_matches_scriberr_word_times": true,
+    "input_duration_ms": 6110.0,
+    "upstream_max_end_ms": 6240
+  }
+]

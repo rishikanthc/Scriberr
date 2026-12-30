@@ -1,0 +1,20 @@
+{
+  "model": "parakeet-tdt-vad",
+  "original_file_sha256": "ad0cf07c42b1694ccf7bea8f1a37348d9cfab194787abc7d050b29ba56e365c8",
+  "prepared_file_sha256": "ad0cf07c42b1694ccf7bea8f1a37348d9cfab194787abc7d050b29ba56e365c8",
+  "pcm_samples": 37527894,
+  "original_pcm_sha256": "fbff742b5cdab52b49b610d7c54b9715e19054f9b0f1df4f648f78c9eba23be1",
+  "prepared_pcm_sha256": "fbff742b5cdab52b49b610d7c54b9715e19054f9b0f1df4f648f78c9eba23be1",
+  "pcm_bit_identical": true,
+  "request_options": {
+    "return_timestamps": true
+  },
+  "stored_text_equals_raw_upstream": true,
+  "stored_word_text_and_timestamps_match_upstream": true,
+  "direct_original_text_equals_prepared_text": true,
+  "direct_original_words_equal_prepared_words": true,
+  "stored_text_sha256": "063137c224b53326428abc4d1c8eea1918f0782b1a8d210ce8350f0530185e22",
+  "direct_original_text_sha256": "063137c224b53326428abc4d1c8eea1918f0782b1a8d210ce8350f0530185e22",
+  "original_bytes_preserved": true,
+  "text_equals_previous_unrelayed_scriberr_run": true
+}

@@ -1,0 +1,103 @@
+[
+  {
+    "id": "fleurs-en_us-0",
+    "language": "en_us",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 0,
+    "source_id": 1548,
+    "sha256": "048169439c0328b758349af74aeb54a82a7a476e309709eb791dced06db25d48"
+  },
+  {
+    "id": "fleurs-en_us-1",
+    "language": "en_us",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 1,
+    "source_id": 1620,
+    "sha256": "5fefdcd12d4c136762cc7841b084126fc60c6d6410f983cc9f82b6cfc45737a2"
+  },
+  {
+    "id": "fleurs-fr_fr-0",
+    "language": "fr_fr",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 0,
+    "source_id": 1524,
+    "sha256": "8bb53b14f4cc695c54a136a5db57e534344a225d81a6b5314ca6cdb0a12c7005"
+  },
+  {
+    "id": "fleurs-fr_fr-1",
+    "language": "fr_fr",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 1,
+    "source_id": 1570,
+    "sha256": "a9f2f1630034aae5bbe5273a25166d9ed1e92bedf4d613c7398fbda92b65ed12"
+  },
+  {
+    "id": "fleurs-de_de-0",
+    "language": "de_de",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 0,
+    "source_id": 1586,
+    "sha256": "1942763aa0b6903ba0305fe95d665497efdd75aacbb605f79d6484ac6470b33d"
+  },
+  {
+    "id": "fleurs-de_de-1",
+    "language": "de_de",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 1,
+    "source_id": 1588,
+    "sha256": "530b2731ea11b737116853d9c2a2fc4d081c8d618dcef195c608e068c41997d3"
+  },
+  {
+    "id": "ami-ES2004b",
+    "language": "en",
+    "source": "https://huggingface.co/datasets/FluidInference/ami-corpus-mirror",
+    "attribution": "AMI Consortium / University of Edinburgh, Carletta et al. MLMI 2005; CC BY 4.0",
+    "sha256": "ad0cf07c42b1694ccf7bea8f1a37348d9cfab194787abc7d050b29ba56e365c8"
+  },
+  {
+    "id": "fleurs-en_us-0-noise10db",
+    "language": "en_us",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "split": "validation",
+    "row": 0,
+    "source_id": 1548,
+    "sha256": "32ecc8b65e34b63c37afd07e6953c75624e23b71f8896d69629e21eed497b8b0",
+    "transformation": "seeded Gaussian noise, 10 dB whole-clip RMS SNR; synthetic degradation, not real room noise"
+  },
+  {
+    "id": "ami-ES2004b-60s",
+    "language": "en",
+    "source": "https://huggingface.co/datasets/FluidInference/ami-corpus-mirror",
+    "attribution": "AMI Consortium / University of Edinburgh, Carletta et al. MLMI 2005; CC BY 4.0",
+    "sha256": "70127f638f93b5bcce3f8b8c0c1e4e31fad692bc7f0208ce99912b69e74b8171",
+    "transformation": "60–120 seconds of full meeting"
+  },
+  {
+    "id": "ami-sdm-21",
+    "language": "en",
+    "source": "https://huggingface.co/datasets/edinburghcstr/ami",
+    "config": "sdm",
+    "split": "test",
+    "row": 21,
+    "source_id": "AMI_EN2002a_sdm_FEO072_0027270_0027918",
+    "microphone_id": "SDM1",
+    "sha256": "4b2a7eb6fd7bd655a42c5780c2e94a960b665eeac0de877517d08fb3898e1991"
+  },
+  {
+    "id": "ami-sdm-29",
+    "language": "en",
+    "source": "https://huggingface.co/datasets/edinburghcstr/ami",
+    "config": "sdm",
+    "split": "test",
+    "row": 29,
+    "source_id": "AMI_EN2002a_sdm_MEE071_0192089_0192700",
+    "microphone_id": "SDM1",
+    "sha256": "f885932e3f57aaf324f92c1a454ca0be60377630c47d903df45210e7558bf6be"
+  }
+]

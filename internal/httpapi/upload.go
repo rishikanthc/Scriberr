@@ -66,6 +66,16 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		respondError(w, media.ErrInvalid)
 		return
 	}
+	if s.cfg.Features != nil {
+		result, err := s.cfg.Features.Library.Upload(r.Context(), actor(r), params["filename"], &singlePart{part: part, reader: reader}, r.URL.Query().Get("transcription"), r.URL.Query().Get("profile_id"))
+		if err != nil {
+			respondError(w, err)
+			return
+		}
+		w.Header().Set("Location", "/api/v1/media/"+result.ID)
+		jsonResponse(w, 201, result)
+		return
+	}
 	m, err := s.media.Upload(r.Context(), actor(r), params["filename"], &singlePart{part: part, reader: reader})
 	if err != nil {
 		respondError(w, err)

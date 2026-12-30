@@ -1,0 +1,49 @@
+[
+  {
+    "scenario": "kill_scriberr",
+    "model": "nemotron-asr",
+    "injection_delay_seconds": 20.0,
+    "status": "passed",
+    "run_status": "failed",
+    "error_code": "interrupted",
+    "original_bytes_preserved": true,
+    "no_duplicate_run_rows": true,
+    "reconciliation": "explicit audio.cpp restart + health and residency checks"
+  },
+  {
+    "scenario": "cancel_long_job",
+    "model": "nemotron-asr",
+    "injection_delay_seconds": 20.0,
+    "status": "passed",
+    "run_status": "cancelled",
+    "error_code": "upstream_response_incomplete",
+    "original_bytes_preserved": true,
+    "no_duplicate_run_rows": true,
+    "reconciliation": "explicit audio.cpp restart + health and residency checks"
+  },
+  {
+    "scenario": "interrupt_audio_cpp",
+    "model": "nemotron-asr",
+    "injection_delay_seconds": 20.0,
+    "status": "passed",
+    "run_status": "failed",
+    "error_code": "upstream_response_incomplete",
+    "original_bytes_preserved": true,
+    "no_duplicate_run_rows": true,
+    "reconciliation": "explicit audio.cpp restart + health and residency checks"
+  },
+  {
+    "scenario": "external_client_load_unload_then_inference",
+    "status": "passed",
+    "original_bytes_preserved": true,
+    "transparent_reload": true,
+    "concurrent_external_unload": "completed; active transcription succeeded",
+    "external_reload": "passed"
+  },
+  {
+    "scenario": "final_health_and_residency",
+    "status": "passed",
+    "health": "ok",
+    "initial_loaded_models_restored": true
+  }
+]

@@ -1,12 +1,12 @@
 # Scriberr core
 
-A fresh Go backend for a private media library. Recordings exist independently of transcription. This branch implements accounts, server-side sessions, immutable original uploads, private libraries, ranged downloads and crash recovery. It has no web UI or transcription engine yet.
+A fresh Go backend for a private media library. Recordings exist independently of transcription. This development branch implements accounts, server-side sessions, immutable uploads, private libraries, transcription profiles, optional automatic transcription, durable runs, and an audio.cpp adapter. It has no web UI yet. Nothing in this milestone is a release.
 
-The previous application remains in `main` and Git history. This rebuild started from `a353078fd96b8aca4002681813524b7397c90df1` on `codex/core-rebuild`. **Use a new data directory. There is no legacy importer yet.**
+The previous application remains in `main` and Git history. This rebuild started from `a353078fd96b8aca4002681813524b7397c90df1` on `core-rebuild`. **Use a new data directory. There is no legacy importer yet.**
 
 ## Run locally
 
-Requires Go 1.26 or later on Linux or macOS. SQLite is embedded through the pure-Go modernc driver; no database service, Python, Node, FFmpeg or ASR runtime is required.
+Requires Go 1.26 or later on Linux or macOS. SQLite is embedded through the pure-Go modernc driver; no database service is required. FFmpeg must be installed to start the server. Transcription additionally needs an independently managed audio.cpp server; the library remains usable when it is offline.
 
 ```sh
 make build
@@ -37,6 +37,7 @@ The service listens on loopback by default. In production, terminate HTTPS at a 
 data/
   .scriberr.lock
   scriberr.db          # WAL/SHM side files may also exist
+  work/                # temporary prepared audio, cleaned on startup
   objects/
     8a/
       8ab731dc-b038-4e17-91da-32afcb574910
@@ -50,11 +51,11 @@ Uploads recognize WAV, MP3, FLAC, Ogg/Opus, MP4/M4A/M4B and WebM signatures and 
 
 Startup removes interrupted uploads and resumes deletions before accepting requests. Failed deletions remain hidden and retry every minute. Ready metadata is retained when bytes are missing or inconsistent, and its owner receives 503. File publication uses an atomic, non-overwriting sibling hard link followed by removal of the temporary name, plus file/directory syncs. This has the same publication boundary as rename while refusing to overwrite an existing object; local storage must support hard links and directory sync.
 
-## Build, test and deploy
+## Local builds and tests
 
 ```sh
 make check test build
-# Container build; put an HTTPS reverse proxy in front of the service.
+# Local container build; this does not publish an image.
 docker build -t scriberr-core .
 docker volume create scriberr-core-data
 docker run --rm -it -v scriberr-core-data:/data scriberr-core \
@@ -67,4 +68,26 @@ The container runs as UID/GID 10001. Bind mounts must be owned by that account. 
 
 To back up, stop the server and copy the **entire data directory**, including any WAL/SHM files and objects, as one consistent snapshot. If `objects` is a separate mount, include that volume. Restore to a fresh local path, retain private ownership/permissions, then start against it. Never restore a database independently of its objects or run recovery on an actively used directory.
 
-See [API contract](docs/API.md), the supplied [design](docs/Scriberr-Core.md), and the [initial migration](internal/db/migrations/001_core.sql). Future work: a web UI, a legacy importer, and transcription runs backed by an audio.cpp adapter.
+See [API contract](docs/API.md), the supplied [design](docs/Scriberr-Core.md), and the [initial migration](internal/db/migrations/001_core.sql). Future work includes a web UI and a legacy importer.
+
+See the [architecture](docs/Backend-Architecture.md), [implementation status and validation limits](docs/Implementation-Status.md), and [verified audio.cpp contract](docs/AudioCpp-Contract.md). Docker is development packaging only. Homebrew packaging and release automation are deferred.
+
+## Transcription configuration
+
+Configuration precedence is defaults, `--config` JSON, `SCRIBERR_*` environment variables, then explicit command-line flags. Use [the general example](config/scriberr.example.json) or [the homelab example](config/homelab.example.json) as a starting point. Set the data directory and origin for your environment. Supply the upstream credential through `SCRIBERR_ASR_API_KEY` or `--asr-key-file`; a configured key file takes precedence. Never commit credentials.
+
+```sh
+./bin/scriberr serve --config config/homelab.example.json
+```
+
+The configured model catalog is an allowlist. Profiles reference those exact model IDs; different sizes require separately provisioned upstream model IDs. Currently supported families are Parakeet TDT and Nemotron ASR. Preparation converts recognized uploads to mono 16 kHz PCM WAV in private, bounded temporary storage. Original bytes remain unchanged.
+
+Create private profiles through `/api/v1/transcription-profiles`, then configure `/api/v1/me/preferences`. Automatic transcription starts disabled. Uploads accept `transcription=default`, `transcription=skip`, or `transcription=profile&profile_id=...`. The profile is snapshotted at admission. A full queue preserves the uploaded recording and records a failed automatic run. Manual requests return 429 when full.
+
+Scriberr runs one inference at a time, uses explicit retries, and never automatically evicts shared models. Admin APIs provide dispatch pause/resume and asynchronous load/unload operations. Explicit load requires upstream management support plus a complete operator-supplied registration. Configured upstream models can reload on inference. Network ambiguity or interruption during remote work quarantines dispatch: an administrator must reconcile upstream activity and explicitly acknowledge uncertainty before resuming. Local cancellation does not prove remote GPU work stopped.
+
+Defaults are 20 pending runs per user, 100 globally, 24-hour queue expiry, 10-minute preparation and 30-minute inference deadlines, and 512 MiB maximum prepared audio. JSON settings and corresponding command-line flags configure these limits. Gateway timeouts must accommodate the chosen workload; the current homelab gateway has a shorter response-header deadline.
+
+### Speech and failure validation
+
+See [the validation report](docs/Validation-2026-12-29.md) for measured multilingual, noisy and long-meeting results, audio-path attribution, and recovery checks. `make test-recovery` runs the deterministic subprocess suite without a shared ASR service. Live evaluation scripts are opt-in; disruptive tests require explicit service restart commands.

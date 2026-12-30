@@ -26,6 +26,7 @@ var (
 	ErrStorage     = errors.New("media storage unavailable")
 	ErrCapacity    = errors.New("insufficient storage capacity")
 	ErrBusy        = errors.New("upload capacity reached; try again later")
+	ErrActive      = errors.New("media has active transcription runs")
 	ErrInactive    = errors.New("account is no longer active")
 )
 
@@ -151,7 +152,13 @@ func (s *Service) Open(ctx context.Context, a Actor, id string) (Media, *os.File
 }
 
 // Upload requires the reader to report all framing errors before EOF; HTTP supplies a validating multipart reader.
-func (s *Service) Upload(ctx context.Context, a Actor, filename string, src io.Reader) (result Media, err error) {
+func (s *Service) Upload(ctx context.Context, a Actor, filename string, src io.Reader) (Media, error) {
+	return s.UploadWith(ctx, a, filename, src, nil)
+}
+
+// UploadWith calls publish inside the short readiness transaction, after bytes are durable.
+// The callback must use tx only and perform no network or file I/O.
+func (s *Service) UploadWith(ctx context.Context, a Actor, filename string, src io.Reader, publish func(context.Context, *sql.Tx, Media) error) (result Media, err error) {
 	if !validName(filename) || filename != strings.TrimSpace(filename) {
 		return Media{}, ErrInvalid
 	}
@@ -238,7 +245,12 @@ func (s *Service) Upload(ctx context.Context, a Actor, filename string, src io.R
 	if err = s.files.Commit(id); err != nil {
 		return Media{}, err
 	}
-	res, err = s.db.ExecContext(ctx, "UPDATE media SET state='ready',content_type=?,size_bytes=? WHERE id=? AND owner_id=? AND state='uploading' AND EXISTS(SELECT 1 FROM users WHERE id=? AND disabled_at IS NULL)", typ, size, id, a.ID, a.ID)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Media{}, err
+	}
+	defer tx.Rollback()
+	res, err = tx.ExecContext(ctx, "UPDATE media SET state='ready',content_type=?,size_bytes=? WHERE id=? AND owner_id=? AND state='uploading' AND EXISTS(SELECT 1 FROM users WHERE id=? AND disabled_at IS NULL)", typ, size, id, a.ID, a.ID)
 	if err != nil {
 		return Media{}, err
 	}
@@ -248,6 +260,15 @@ func (s *Service) Upload(ctx context.Context, a Actor, filename string, src io.R
 	}
 	if n != 1 {
 		return Media{}, ErrInactive
+	}
+	if publish != nil {
+		m := Media{ID: id, Name: filename, OriginalFilename: filename, ContentType: typ, SizeBytes: size}
+		if err = publish(ctx, tx, m); err != nil {
+			return Media{}, err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return Media{}, err
 	}
 	return s.Get(ctx, a, id)
 }
@@ -268,6 +289,9 @@ func (r *contextReader) Read(p []byte) (int, error) {
 func (s *Service) Delete(ctx context.Context, a Actor, id string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, "UPDATE media SET state='deleting' WHERE id=? AND owner_id=? AND state='ready'", id, a.ID)
 	if err != nil {
+		if strings.Contains(err.Error(), "media_has_active_runs") {
+			return false, ErrActive
+		}
 		return false, err
 	}
 	n, err := res.RowsAffected()

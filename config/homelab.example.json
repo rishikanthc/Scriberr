@@ -1,0 +1,56 @@
+{
+  "data_dir": "./data",
+  "listen": "127.0.0.1:8080",
+  "origin": "http://127.0.0.1:8080",
+  "development": true,
+  "inference": {
+    "base_url": "https://llm.rkth.io",
+    "proxy_prefix": "/upstream/asr",
+    "timeout_seconds": 1800
+  },
+  "models": [
+    {
+      "id": "parakeet-tdt",
+      "family": "parakeet_tdt",
+      "mode": "offline",
+      "registration": {
+        "id": "parakeet-tdt",
+        "family": "parakeet_tdt",
+        "path": "/models/parakeet-tdt-0.6b-v3-f16.gguf",
+        "task": "asr",
+        "mode": "offline"
+      }
+    },
+    {
+      "id": "parakeet-tdt-vad",
+      "family": "parakeet_tdt",
+      "mode": "offline",
+      "registration": {
+        "id": "parakeet-tdt-vad",
+        "family": "parakeet_tdt",
+        "path": "/models/parakeet-tdt-0.6b-v3-f16.gguf",
+        "task": "asr",
+        "mode": "offline",
+        "session_options": {
+          "parakeet_tdt.vad_model_path": "/models/silero_vad_16k.safetensors"
+        },
+        "default_request_options": {
+          "audio_chunk_mode": "vad",
+          "audio_chunk_duration_sec": 30
+        }
+      }
+    },
+    {
+      "id": "nemotron-asr",
+      "family": "nemotron_asr",
+      "mode": "streaming",
+      "registration": {
+        "id": "nemotron-asr",
+        "family": "nemotron_asr",
+        "path": "/models/nemotron-3.5-asr-streaming-0.6b-f16.gguf",
+        "task": "asr",
+        "mode": "streaming"
+      }
+    }
+  ]
+}

@@ -19,12 +19,14 @@ import (
 	"time"
 
 	"scriberr/internal/accounts"
+	"scriberr/internal/inference"
 	"scriberr/internal/media"
 )
 
 const cookieName = "scriberr_session"
 
 type Config struct {
+	Features       *Features
 	Origin         string
 	MaxUploadBytes int64
 	Development    bool
@@ -62,6 +64,7 @@ func New(a *accounts.Service, m *media.Service, c Config) (http.Handler, error) 
 	}
 	s := &Server{accounts: a, media: m, cfg: c, secure: u.Scheme == "https", authSlots: make(chan struct{}, 4), uploadSlots: make(chan struct{}, 2), attempts: map[string]attempt{}}
 	mux := http.NewServeMux()
+	s.featureRoutes(mux)
 	mux.HandleFunc("POST /api/v1/session", s.login)
 	mux.Handle("GET /api/v1/session", s.auth(http.HandlerFunc(s.session)))
 	mux.Handle("DELETE /api/v1/session", s.auth(http.HandlerFunc(s.logout)))
@@ -77,7 +80,7 @@ func New(a *accounts.Service, m *media.Service, c Config) (http.Handler, error) 
 	mux.Handle("DELETE /api/v1/media/{id}", s.auth(http.HandlerFunc(s.delete)))
 	mux.Handle("GET /api/v1/media/{id}/content", s.auth(http.HandlerFunc(s.content)))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "not_found", "endpoint not found") })
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return diagnostics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "private, no-store")
 		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" {
@@ -87,7 +90,7 @@ func New(a *accounts.Service, m *media.Service, c Config) (http.Handler, error) 
 			}
 		}
 		mux.ServeHTTP(w, r)
-	}), nil
+	})), nil
 }
 func current(r *http.Request) accounts.User { return r.Context().Value(actorKey{}).(accounts.User) }
 func actor(r *http.Request) media.Actor     { return media.Actor{ID: current(r).ID} }
@@ -132,11 +135,11 @@ func respondError(w http.ResponseWriter, err error) {
 		status, code = 401, "unauthorized"
 	case errors.Is(err, accounts.ErrForbidden):
 		status, code = 403, "forbidden"
-	case errors.Is(err, accounts.ErrNotFound), errors.Is(err, media.ErrNotFound):
+	case errors.Is(err, inference.ErrNotFound), errors.Is(err, accounts.ErrNotFound), errors.Is(err, media.ErrNotFound):
 		status, code = 404, "not_found"
-	case errors.Is(err, accounts.ErrInvalid), errors.Is(err, media.ErrInvalid):
+	case errors.Is(err, inference.ErrInvalid), errors.Is(err, accounts.ErrInvalid), errors.Is(err, media.ErrInvalid):
 		status, code = 400, "invalid_input"
-	case errors.Is(err, accounts.ErrConflict), errors.Is(err, accounts.ErrLastAdmin):
+	case errors.Is(err, inference.ErrConflict), errors.Is(err, media.ErrActive), errors.Is(err, accounts.ErrConflict), errors.Is(err, accounts.ErrLastAdmin):
 		status, code = 409, "conflict"
 	case errors.Is(err, media.ErrTooLarge), errors.As(err, &maxErr):
 		status, code = 413, "too_large"
@@ -146,8 +149,18 @@ func respondError(w http.ResponseWriter, err error) {
 		status, code = 507, "insufficient_storage"
 	case errors.Is(err, media.ErrStorage):
 		status, code = 503, "storage_unavailable"
+	case errors.Is(err, inference.ErrCapability):
+		status, code = 501, "capability_unavailable"
+	case errors.Is(err, inference.ErrQuota):
+		status, code = 429, "queue_limit_exceeded"
+	case errors.Is(err, inference.ErrUnavailable):
+		status, code = 503, "inference_unavailable"
 	case errors.Is(err, media.ErrBusy):
 		status, code = 503, "busy"
+	}
+	var upstream *inference.Failure
+	if errors.As(err, &upstream) {
+		status, code = 502, upstream.Code
 	}
 	if status != 500 {
 		message = http.StatusText(status)
