@@ -7,6 +7,7 @@ import {
 	Play,
 	Pause,
 	Upload,
+	Download,
 	Loader2,
 	ChevronDown,
 	Settings,
@@ -30,7 +31,7 @@ import {
 interface AudioRecorderProps {
 	isOpen: boolean;
 	onClose: () => void;
-	onRecordingComplete: (blob: Blob, title: string) => void;
+	onRecordingComplete: (blob: Blob, title: string, signal?: AbortSignal) => void | Promise<void>;
 }
 
 export function AudioRecorder({
@@ -50,6 +51,8 @@ export function AudioRecorder({
 	const [selectedDevice, setSelectedDevice] = useState("");
 	const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
 	const [isUploading, setIsUploading] = useState(false);
+	const [uploadFailed, setUploadFailed] = useState(false);
+	const uploadAbortRef = useRef<AbortController | null>(null);
 
 	const micContainerRef = useRef<HTMLDivElement>(null);
 
@@ -239,10 +242,17 @@ export function AudioRecorder({
 		if (!recordedBlob) return;
 
 		setIsUploading(true);
+		setUploadFailed(false);
+		// A stuck upload must not strand the recording behind a disabled
+		// button: Cancel aborts it and lands in the catch below. No timeout,
+		// because a long recording on a slow connection is legitimately slow.
+		const abort = new AbortController();
+		uploadAbortRef.current = abort;
 		try {
 			await onRecordingComplete(
 				recordedBlob,
 				title || `Recording ${new Date().toISOString()}`,
+				abort.signal,
 			);
 			// Reset state
 			setRecordedBlob(null);
@@ -250,18 +260,41 @@ export function AudioRecorder({
 			setRecordingTime(0);
 			onClose();
 		} catch (error) {
+			// Keep recordedBlob: it is the only copy of the recording.
 			console.error("Failed to upload recording:", error);
-			alert("Failed to upload recording");
+			setUploadFailed(true);
 		} finally {
 			setIsUploading(false);
 		}
 	};
 
+	// Save the recording to disk. Works while an upload is pending or after
+	// one failed, so a recording never depends on the network to survive.
+	const handleSaveCopy = () => {
+		if (!recordedBlob) return;
+		const url = URL.createObjectURL(recordedBlob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `${title || `Recording ${new Date().toISOString()}`}.webm`;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	};
+
 	// Handle dialog close
 	const handleClose = () => {
+		// Esc, the X and a click outside all land here; none of them should
+		// silently throw away a recording that has not been uploaded.
+		if (
+			(recordedBlob || isRecording) &&
+			!window.confirm("Discard this recording? It has not been uploaded.")
+		) {
+			return;
+		}
+		uploadAbortRef.current?.abort();
 		if (isRecording) {
 			stopRecording();
 		}
+		setUploadFailed(false);
 		setRecordedBlob(null);
 		setTitle("");
 		setRecordingTime(0);
@@ -467,9 +500,42 @@ export function AudioRecorder({
 								)}
 							</Button>
 						)}
+
+						{recordedBlob && isUploading && (
+							<Button
+								onClick={() => uploadAbortRef.current?.abort()}
+								size="lg"
+								variant="outline"
+								className="px-6 py-3 rounded-xl font-medium"
+							>
+								Cancel upload
+							</Button>
+						)}
+
+						{recordedBlob && (
+							<Button
+								onClick={handleSaveCopy}
+								size="lg"
+								variant="outline"
+								className="px-6 py-3 rounded-xl font-medium"
+							>
+								<Download className="h-5 w-5 mr-2" />
+								Save a copy
+							</Button>
+						)}
 					</div>
 
-					{recordedBlob && (
+					{recordedBlob && uploadFailed && (
+						<div
+							role="alert"
+							className="text-center text-sm text-red-600 dark:text-red-400"
+						>
+							Upload failed. Your recording is still here: try again, or save
+							a copy to this device.
+						</div>
+					)}
+
+					{recordedBlob && !uploadFailed && (
 						<div className="text-center text-sm text-green-600 dark:text-green-400">
 							✓ Recording completed! Review and upload when ready.
 						</div>

@@ -109,7 +109,7 @@ export function useAudioUpload() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ file, isVideo }: { file: File, isVideo: boolean }) => {
+        mutationFn: async ({ file, isVideo, signal }: { file: File, isVideo: boolean, signal?: AbortSignal }) => {
             const formData = new FormData();
             const fieldName = isVideo ? 'video' : 'audio';
             const endpoint = isVideo ? '/api/v1/transcription/upload-video' : '/api/v1/transcription/upload';
@@ -121,6 +121,7 @@ export function useAudioUpload() {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 body: formData,
+                signal,
             });
 
             if (!response.ok) {
