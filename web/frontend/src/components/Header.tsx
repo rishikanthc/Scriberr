@@ -129,9 +129,9 @@ export function Header({ onFileSelect, onMultiTrackClick, onDownloadComplete }: 
 		}
 	};
 
-	const handleRecordingComplete = async (blob: Blob, title: string) => {
+	const handleRecordingComplete = async (blob: Blob, title: string, signal?: AbortSignal) => {
 		// Use global recording complete handler
-		await effectiveRecordingComplete(blob, title);
+		await effectiveRecordingComplete(blob, title, signal);
 	};
 
 
